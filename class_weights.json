@@ -1,0 +1,32 @@
+{
+  "num_classes": 11,
+  "class_names": {
+    "0": "background",
+    "1": "building",
+    "2": "road",
+    "3": "waterbody",
+    "4": "bridge",
+    "5": "tree",
+    "6": "vehicle",
+    "7": "drain",
+    "8": "open_land",
+    "9": "structure",
+    "10": "boundary"
+  },
+  "recommended": "median_frequency",
+  "weights": {
+    "median_frequency": [
+      0.0015520054023967955,
+      0.2531730448575106,
+      0.9374518649640673,
+      1.0714914485975167,
+      260454.56097560978,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      66.48923770445872,
+      0.0
+    ]
+  }
+}

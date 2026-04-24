@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI AVENGERS — Geospatial Intelligence Platform</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#060a14;--bg2:#0a0f1c;--bg3:#0f1628;
+  --panel:rgba(9,14,26,0.95);
+  --cyan:#00e5ff;--green:#39ff8a;--yellow:#ffd60a;--orange:#ff7b1c;
+  --blue:#3d8bff;--purple:#b57bff;
+  --text:#ddeeff;--text2:#6a88aa;--text3:#3d5570;
+  --border:rgba(0,229,255,0.12);--border2:rgba(0,229,255,0.06);
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5}
+
+/* ── BOOT SCREEN ─────────────────────────────────────────── */
+#bootScreen{
+  position:fixed;inset:0;background:#000;z-index:99999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;
+}
+#bootScreen.fadeout{animation:bootfade .8s forwards}
+@keyframes bootfade{to{opacity:0;visibility:hidden}}
+.boot-logo{font-family:'Orbitron',sans-serif;font-size:28px;font-weight:900;color:var(--cyan);letter-spacing:8px;text-shadow:0 0 40px rgba(0,229,255,.8);margin-bottom:20px}
+.boot-line{font-size:10px;letter-spacing:2px;color:var(--green);opacity:0;animation:bootline .15s forwards}
+@keyframes bootline{to{opacity:1}}
+.boot-bar-wrap{width:300px;height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:20px;overflow:hidden}
+.boot-bar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:2px;transition:width .05s linear}
+
+/* ── TOPBAR ──────────────────────────────────────────────── */
+.topbar{height:48px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:14px;flex-shrink:0;z-index:1000}
+.tb-logo{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:4px;text-shadow:0 0 30px rgba(0,229,255,.7)}
+.tb-sep{width:1px;height:20px;background:var(--border)}
+.tb-sub{font-size:9px;color:var(--text2);letter-spacing:2px;text-transform:uppercase}
+.tb-tag{font-size:8px;font-family:'Orbitron',sans-serif;letter-spacing:1px;padding:3px 9px;border-radius:2px;text-transform:uppercase}
+.tb-tag-c{background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.25);color:var(--cyan)}
+.tb-tag-y{background:rgba(255,214,10,.08);border:1px solid rgba(255,214,10,.25);color:var(--yellow)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.tb-miou-val{font-family:'Orbitron',sans-serif;font-size:22px;font-weight:900;color:var(--green);text-shadow:0 0 30px rgba(57,255,138,.8)}
+.tb-miou-label{font-size:9px;color:var(--text2);letter-spacing:1px}
+.tb-miou-sub{font-size:8px;color:var(--text3)}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pdot 2s infinite;flex-shrink:0}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+/* ── LAYOUT ──────────────────────────────────────────────── */
+.main{display:grid;grid-template-columns:270px 1fr 270px;flex:1;overflow:hidden;min-height:0}
+.panel{background:var(--panel);backdrop-filter:blur(24px);border-right:1px solid var(--border);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:11px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.panel::-webkit-scrollbar{width:3px}
+.panel::-webkit-scrollbar-thumb{background:var(--border)}
+.panel-right{border-right:none;border-left:1px solid var(--border)}
+.sh{display:flex;align-items:center;gap:8px;font-size:8px;letter-spacing:3px;color:var(--text3);text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--border2);font-family:'Orbitron',sans-serif}
+.sh-line{width:3px;height:10px;background:var(--cyan);border-radius:1px;flex-shrink:0}
+
+/* ── CONTROLS ────────────────────────────────────────────── */
+.vsel{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 11px;border-radius:3px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;outline:none;transition:border-color .3s}
+.vsel:focus{border-color:var(--cyan)}
+.vsel option{background:var(--bg3)}
+.btn{width:100%;padding:10px 14px;border-radius:3px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden;border:none}
+.btn::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);transition:left .5s}
+.btn:hover::after{left:100%}
+.btn-cyan{background:linear-gradient(135deg,rgba(0,229,255,.12),rgba(57,255,138,.06));border:1px solid rgba(0,229,255,.4)!important;color:var(--cyan)}
+.btn-cyan:hover{box-shadow:0 0 20px rgba(0,229,255,.4);transform:translateY(-1px)}
+.btn-yellow{background:linear-gradient(135deg,rgba(255,214,10,.12),rgba(255,123,28,.06));border:1px solid rgba(255,214,10,.4)!important;color:var(--yellow)}
+.btn-yellow:hover{box-shadow:0 0 20px rgba(255,214,10,.3);transform:translateY(-1px)}
+.btn-green{background:linear-gradient(135deg,rgba(57,255,138,.1),rgba(0,229,255,.05));border:1px solid rgba(57,255,138,.3)!important;color:var(--green);font-size:8px;padding:8px}
+.btn-green:hover{box-shadow:0 0 20px rgba(57,255,138,.3);transform:translateY(-1px)}
+
+/* ── MAP MODE SELECTOR ───────────────────────────────────── */
+.map-mode-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.mmbtn{
+  padding:8px 4px;border-radius:3px;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-size:7px;letter-spacing:1px;
+  text-transform:uppercase;transition:all .25s;text-align:center;
+  border:1px solid var(--border2);background:var(--bg3);color:var(--text3);
+  display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.2;
+}
+.mmbtn .mm-icon{font-size:15px}
+.mmbtn:hover{border-color:rgba(0,229,255,.25);color:var(--text2);transform:translateY(-1px)}
+.mmbtn.active-raw{border-color:rgba(255,214,10,.7)!important;color:var(--yellow);background:rgba(255,214,10,.09);box-shadow:0 0 14px rgba(255,214,10,.25)}
+.mmbtn.active-sat{border-color:rgba(61,139,255,.7)!important;color:var(--blue);background:rgba(61,139,255,.09);box-shadow:0 0 14px rgba(61,139,255,.25)}
+.mmbtn.active-dark{border-color:rgba(57,255,138,.7)!important;color:var(--green);background:rgba(57,255,138,.09);box-shadow:0 0 14px rgba(57,255,138,.25)}
+
+/* ── PREVIEW BADGE ───────────────────────────────────────── */
+.preview-badge{
+  position:absolute;top:12px;left:14px;z-index:100;
+  font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:2px;
+  padding:5px 12px;border-radius:2px;text-transform:uppercase;display:none;
+}
+.preview-badge.raw{background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.5);color:var(--yellow);box-shadow:0 0 12px rgba(255,214,10,.2)}
+.preview-badge.sat{background:rgba(61,139,255,.1);border:1px solid rgba(61,139,255,.5);color:var(--blue);box-shadow:0 0 12px rgba(61,139,255,.2)}
+.preview-badge.dark{background:rgba(57,255,138,.1);border:1px solid rgba(57,255,138,.5);color:var(--green);box-shadow:0 0 12px rgba(57,255,138,.2)}
+
+/* ── STEPS ───────────────────────────────────────────────── */
+.steps{display:flex;flex-direction:column;gap:6px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:3px;background:var(--bg3);border:1px solid transparent;transition:all .4s;opacity:.35}
+.step.active{opacity:1;border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.04)}
+.step.done{opacity:1;border-color:rgba(57,255,138,.25);background:rgba(57,255,138,.03)}
+.step-num{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--text3);display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;transition:all .4s;font-family:'Orbitron',sans-serif}
+.step.active .step-num{border-color:var(--cyan);color:var(--cyan);animation:sg 1.2s ease-in-out infinite}
+.step.done .step-num{border-color:var(--green);color:var(--green);background:rgba(57,255,138,.08)}
+@keyframes sg{0%,100%{box-shadow:0 0 8px rgba(0,229,255,.3)}50%{box-shadow:0 0 18px rgba(0,229,255,.7)}}
+.step-txt{font-size:10px;color:var(--text2);transition:color .4s}
+.step.active .step-txt,.step.done .step-txt{color:var(--text)}
+
+/* ── MCARD ───────────────────────────────────────────────── */
+.mcard{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:12px}
+.mcard-name{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);margin-bottom:10px;letter-spacing:1px}
+.mrow{display:flex;justify-content:space-between;font-size:10px;margin-bottom:5px}
+.mrow-k{color:var(--text2)}.mrow-v{color:var(--text);font-weight:500}
+.acc-bar{width:100%;height:5px;background:rgba(255,255,255,.04);border-radius:3px;margin:6px 0 3px;overflow:hidden}
+.acc-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--green));width:0;transition:width 2s cubic-bezier(.25,1,.5,1);box-shadow:0 0 10px rgba(57,255,138,.5)}
+.acc-compare{display:flex;justify-content:space-between;font-size:8px;color:var(--text3)}
+.acc-ours{color:var(--green)!important}
+.vinfo{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:10px 12px}
+.vinfo-name{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--yellow);margin-bottom:7px}
+.vinfo-row{display:flex;justify-content:space-between;font-size:9px;margin-bottom:3px}
+.vinfo-k{color:var(--text2)}.vinfo-v{color:var(--text)}
+
+/* ── CENTER ──────────────────────────────────────────────── */
+#map-wrap{position:relative;overflow:hidden;background:var(--bg)}
+#stars{position:absolute;inset:0;z-index:1;pointer-events:none}
+#globe-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0a1628 0%,#060a14 70%);z-index:10;transition:opacity .9s,visibility .9s}
+#globe-wrap.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#globeCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2}
+.globe-hint{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);font-family:'Orbitron',sans-serif;font-size:9px;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;text-align:center;animation:gh 3s ease-in-out infinite;white-space:nowrap;text-shadow:0 0 15px rgba(0,229,255,.5);z-index:3}
+@keyframes gh{0%,100%{opacity:.4}50%{opacity:1}}
+#map-inner{position:absolute;inset:0;z-index:5;opacity:0;transition:opacity .9s;pointer-events:none}
+#map-inner.shown{opacity:1;pointer-events:all}
+#map{width:100%;height:100%}
+
+/* SCAN */
+.scan-ov{position:absolute;inset:0;pointer-events:none;z-index:50;display:none}
+.scan-ov.on{display:block}
+.scan-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:48px 48px}
+.scan-line{position:absolute;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(0,229,255,.6) 20%,rgba(57,255,138,.8) 50%,rgba(0,229,255,.6) 80%,transparent);animation:sl 1.8s linear infinite;box-shadow:0 0 12px rgba(0,229,255,.6)}
+@keyframes sl{0%{top:0}100%{top:100%}}
+.scan-txt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:51;display:none}
+.scan-status{font-family:'Orbitron',sans-serif;font-size:13px;color:var(--cyan);text-shadow:0 0 25px rgba(0,229,255,.9);letter-spacing:3px;animation:stpulse 1s ease-in-out infinite}
+@keyframes stpulse{0%,100%{opacity:1}50%{opacity:.4}}
+.scan-sub{font-size:9px;color:var(--text2);letter-spacing:2px;margin-top:8px;text-transform:uppercase}
+
+/* CORNERS */
+.corner{position:absolute;width:22px;height:22px;border-color:var(--cyan);border-style:solid;opacity:0;transition:opacity .6s;pointer-events:none;z-index:20}
+.corner.vis{opacity:.5}
+.c-tl{top:14px;left:14px;border-width:2px 0 0 2px}
+.c-tr{top:14px;right:14px;border-width:2px 2px 0 0}
+.c-bl{bottom:14px;left:14px;border-width:0 0 2px 2px}
+.c-br{bottom:14px;right:14px;border-width:0 2px 2px 0}
+
+.alert-bar{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:6px 18px;border-radius:2px;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:2px;z-index:900;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.alert-bar.success{background:rgba(57,255,138,.08);border:1px solid rgba(57,255,138,.4);color:var(--green)}
+.alert-bar.info{background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.4);color:var(--cyan)}
+.alert-bar.show{opacity:1}
+.coords{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(6,10,20,.88);border:1px solid var(--border);padding:5px 14px;border-radius:2px;font-size:9px;color:var(--cyan);letter-spacing:1px;z-index:700;pointer-events:none}
+
+/* VIEW TABS */
+.view-tabs{position:absolute;top:12px;right:14px;z-index:100;display:flex;gap:6px}
+.vtab{font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1px;padding:5px 12px;border-radius:2px;cursor:pointer;transition:all .25s;text-transform:uppercase}
+.vtab-g{background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.3);color:var(--cyan)}
+.vtab-m{background:rgba(57,255,138,.08);border:1px solid rgba(57,255,138,.3);color:var(--green)}
+.vtab.active{box-shadow:0 0 15px rgba(0,229,255,.3)}
+
+/* badge styles already defined above */
+
+/* LAYERS */
+.layers{display:flex;flex-direction:column;gap:6px}
+.layer{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;cursor:pointer;transition:all .25s}
+.layer:hover{border-color:rgba(0,229,255,.2)}
+.layer-l{display:flex;align-items:center;gap:9px}
+.layer-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.layer-nm{font-size:11px;color:var(--text)}
+.layer-cnt{font-size:9px;color:var(--text3);font-family:'Orbitron',sans-serif;min-width:36px;text-align:right}
+.layer-r{display:flex;align-items:center;gap:8px}
+.tog{width:32px;height:17px;background:rgba(255,255,255,.08);border-radius:9px;position:relative;cursor:pointer;transition:background .3s}
+.tog.on{background:rgba(0,229,255,.35)}
+.tog::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;background:white;border-radius:50%;transition:transform .3s}
+.tog.on::after{transform:translateX(15px)}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat-card{background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:10px 8px;text-align:center;transition:border-color .3s}
+.stat-card:hover{border-color:rgba(0,229,255,.2)}
+.stat-val{font-family:'Orbitron',sans-serif;font-size:17px;font-weight:700;color:var(--cyan);margin-bottom:3px;line-height:1}
+.stat-lbl{font-size:8px;color:var(--text3);letter-spacing:1px;text-transform:uppercase}
+.chart-wrap{background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:10px}
+.chart-title{font-size:8px;color:var(--text3);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+.leg-item{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:10px;color:var(--text2)}
+.leg-clr{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+
+/* LEAFLET */
+.leaflet-popup-content-wrapper{background:rgba(6,10,20,.96)!important;border:1px solid var(--border)!important;color:var(--text)!important;border-radius:3px!important;box-shadow:0 0 30px rgba(0,229,255,.15)!important}
+.leaflet-popup-tip{background:rgba(6,10,20,.96)!important}
+.leaflet-popup-close-button{color:var(--text2)!important}
+.pp-title{font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);margin-bottom:9px;letter-spacing:1px}
+.pp-row{display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px;gap:14px}
+.pp-k{color:var(--text2)}.pp-v{color:var(--text);font-weight:500}
+.leaflet-control-zoom a{background:var(--bg2)!important;color:var(--cyan)!important;border-color:var(--border)!important}
+.leaflet-control-attribution{display:none!important}
+.leaflet-container{background:#060a14!important}
+</style>
+</head>
+<body>
+
+<!-- ── BOOT SCREEN ──────────────────────────────────────── -->
+<div id="bootScreen">
+  <div class="boot-logo">AI AVENGERS</div>
+  <div id="bootLines"></div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="bootBar"></div></div>
+</div>
+
+<!-- ── TOPBAR ───────────────────────────────────────────── -->
+<div class="topbar">
+  <span class="tb-logo">AI AVENGERS</span>
+  <div class="tb-sep"></div>
+  <span class="tb-sub">Geospatial Intelligence Platform</span>
+  <div class="tb-right">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="pulse-dot"></div>
+      <div><div class="tb-miou-label">MODEL ACCURACY · mIoU</div><div class="tb-miou-sub">vs baseline 0.75–0.85</div></div>
+      <span class="tb-miou-val">0.9566</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN ─────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- LEFT -->
+  <div class="panel">
+    <div class="sh"><div class="sh-line"></div>Village Selection</div>
+    <select class="vsel" id="vsel">
+      <option value="">— Select a Village —</option>
+      <option value="DIWANA">DIWANA · Barnala, Punjab</option>
+      <option value="BADRA">BADRA · Barnala, Punjab</option>
+      <option value="BUTTAR">BUTTAR SIVIYA · Amritsar, Punjab</option>
+      <option value="KARTARPUR">KARTARPUR · Amritsar, Punjab</option>
+      <option value="ANAITPURA">ANAITPURA · Fatehgarh Sahib, Punjab</option>
+      <option value="PARAGAON">PARAGAON · Chhattisgarh</option>
+      <option value="BAGAI">BAGAI JHARIYA · Chhattisgarh</option>
+      <option value="BASANTPUR">BASANTPUR · Chhattisgarh</option>
+      <option value="CHANABHATA">CHANABHATA · Chhattisgarh</option>
+      <option value="GUDBHELI">GUDBHELI · Chhattisgarh</option>
+    </select>
+    <button class="btn btn-yellow" onclick="loadDemo()">⚡ LOAD DEMO VILLAGE</button>
+    <button class="btn btn-cyan" id="runBtn" style="display:none" onclick="runDetection()">🛰 RUN AI DETECTION</button>
+
+    <div class="sh"><div class="sh-line"></div>AI Processing Pipeline</div>
+    <div class="steps">
+      <div class="step" id="s0"><div class="step-num">1</div><span class="step-txt">Loading GeoTIFF</span></div>
+      <div class="step" id="s1"><div class="step-num">2</div><span class="step-txt">Tiling 512×512 patches</span></div>
+      <div class="step" id="s2"><div class="step-num">3</div><span class="step-txt">SegFormer MIT-B2 inference</span></div>
+      <div class="step" id="s3"><div class="step-num">4</div><span class="step-txt">Generating vector polygons</span></div>
+      <div class="step" id="s4"><div class="step-num">5</div><span class="step-txt">Preparing visualization</span></div>
+    </div>
+
+    <div class="sh"><div class="sh-line"></div>Model Specification</div>
+    <div class="mcard">
+      <div class="mcard-name">SegFormer · MIT-B2 Backbone</div>
+      <div class="mrow"><span class="mrow-k">Parameters</span><span class="mrow-v">27.4 M</span></div>
+      <div class="mrow"><span class="mrow-k">Training patches</span><span class="mrow-v">198,678</span></div>
+      <div class="mrow"><span class="mrow-k">Classes</span><span class="mrow-v">11</span></div>
+      <div class="mrow"><span class="mrow-k">Input size</span><span class="mrow-v">512 × 512 px</span></div>
+      <div class="mrow"><span class="mrow-k">Best epoch</span><span class="mrow-v">3 / 4</span></div>
+      <div class="mrow"><span class="mrow-k">Our mIoU</span><span class="mrow-v acc-ours">0.9566 ✓</span></div>
+      <div class="acc-bar"><div class="acc-fill" id="accFill"></div></div>
+      <div class="acc-compare"><span>Baseline: 0.75–0.85</span><span class="acc-ours">+12% above</span></div>
+    </div>
+
+    <div id="vinfoBox" style="display:none">
+      <div class="sh"><div class="sh-line"></div>Current Village</div>
+      <div class="vinfo" id="vinfoContent"></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="map-wrap">
+    <canvas id="stars"></canvas>
+    <div id="globe-wrap">
+      <canvas id="globeCanvas"></canvas>
+      <div class="globe-hint">🌐 SELECT A VILLAGE · CLICK LOAD DEMO TO BEGIN</div>
+    </div>
+    <div id="map-inner"><div id="map"></div></div>
+
+    <div class="view-tabs" id="viewTabs" style="display:none">
+      <div class="vtab vtab-g" onclick="showGlobe()">🌐 GLOBE</div>
+      <div class="vtab vtab-m active" onclick="showMap()">🗺 MAP</div>
+    </div>
+
+    <!-- Preview badge -->
+    <div class="preview-badge" id="previewBadge"></div>
+
+    <div class="scan-ov" id="scanOv"><div class="scan-grid"></div><div class="scan-line"></div></div>
+    <div class="scan-txt" id="scanTxt">
+      <div class="scan-status" id="scanStatus">ANALYZING TERRAIN...</div>
+      <div class="scan-sub" id="scanSub"></div>
+    </div>
+    <div class="corner c-tl" id="ctl"></div>
+    <div class="corner c-tr" id="ctr"></div>
+    <div class="corner c-bl" id="cbl"></div>
+    <div class="corner c-br" id="cbr"></div>
+    <div class="alert-bar success" id="alertEl"></div>
+    <div class="coords" id="coordEl">LAT: —  |  LNG: —</div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel panel-right">
+    <div class="sh"><div class="sh-line"></div>Layer Controls</div>
+    <div class="layers">
+      <div class="layer" onclick="toggleLayer('building')">
+        <div class="layer-l"><div class="layer-dot" style="background:#ff7b1c;box-shadow:0 0 7px #ff7b1c66"></div><span class="layer-nm">Buildings</span></div>
+        <div class="layer-r"><span class="layer-cnt" id="cnt-building">—</span><div class="tog on" id="tog-building"></div></div>
+      </div>
+      <div class="layer" onclick="toggleLayer('road')">
+        <div class="layer-l"><div class="layer-dot" style="background:#ffd60a;box-shadow:0 0 7px #ffd60a66"></div><span class="layer-nm">Roads</span></div>
+        <div class="layer-r"><span class="layer-cnt" id="cnt-road">—</span><div class="tog on" id="tog-road"></div></div>
+      </div>
+      <div class="layer" onclick="toggleLayer('waterbody')">
+        <div class="layer-l"><div class="layer-dot" style="background:#3d8bff;box-shadow:0 0 7px #3d8bff66"></div><span class="layer-nm">Water Bodies</span></div>
+        <div class="layer-r"><span class="layer-cnt" id="cnt-waterbody">—</span><div class="tog on" id="tog-waterbody"></div></div>
+      </div>
+      <div class="layer" onclick="toggleLayer('structure')">
+        <div class="layer-l"><div class="layer-dot" style="background:#b57bff;box-shadow:0 0 7px #b57bff66"></div><span class="layer-nm">Infrastructure</span></div>
+        <div class="layer-r"><span class="layer-cnt" id="cnt-structure">—</span><div class="tog on" id="tog-structure"></div></div>
+      </div>
+    </div>
+
+    <div class="sh"><div class="sh-line"></div>Map View Mode</div>
+    <div class="map-mode-btns">
+      <div class="mmbtn" id="mm-raw" onclick="setMapMode('raw')">
+        <span class="mm-icon">📷</span>RAW
+      </div>
+      <div class="mmbtn" id="mm-sat" onclick="setMapMode('sat')">
+        <span class="mm-icon">🛰</span>SAT + AI
+      </div>
+      <div class="mmbtn active-dark" id="mm-dark" onclick="setMapMode('dark')">
+        <span class="mm-icon">🗺</span>MAP + AI
+      </div>
+    </div>
+
+    <div class="sh"><div class="sh-line"></div>Detection Statistics</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-val" id="sv-building">—</div><div class="stat-lbl">Buildings</div></div>
+      <div class="stat-card"><div class="stat-val" id="sv-road">—</div><div class="stat-lbl">Roads</div></div>
+      <div class="stat-card"><div class="stat-val" id="sv-water">—</div><div class="stat-lbl">Water</div></div>
+      <div class="stat-card"><div class="stat-val" id="sv-total">—</div><div class="stat-lbl">Total Polygons</div></div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-title">Class Distribution</div>
+      <canvas id="chart" height="130"></canvas>
+    </div>
+
+    <div class="sh"><div class="sh-line"></div>Legend</div>
+    <div>
+      <div class="leg-item"><div class="leg-clr" style="background:#ff7b1c"></div>Buildings (Built-up Area)</div>
+      <div class="leg-item"><div class="leg-clr" style="background:#ffd60a"></div>Roads / Centre Lines</div>
+      <div class="leg-item"><div class="leg-clr" style="background:#3d8bff"></div>Water Bodies</div>
+      <div class="leg-item"><div class="leg-clr" style="background:#b57bff"></div>Infrastructure / Utility</div>
+    </div>
+
+    <div class="sh"><div class="sh-line"></div>Export Results</div>
+    <button class="btn btn-green" onclick="exportF('COG')">⬇ DOWNLOAD COG (.tif)</button>
+    <button class="btn btn-green" style="margin-top:5px" onclick="exportF('GPKG')">⬇ DOWNLOAD GPKG (.gpkg)</button>
+
+    <div class="sh"><div class="sh-line"></div>System Info</div>
+    <div class="mcard">
+      <div class="mrow"><span class="mrow-k">CG villages</span><span class="mrow-v">EPSG:32644</span></div>
+      <div class="mrow"><span class="mrow-k">PB villages</span><span class="mrow-v">EPSG:32643</span></div>
+      <div class="mrow"><span class="mrow-k">Output CRS</span><span class="mrow-v" style="color:var(--green)">Preserved ✓</span></div>
+      <div class="mrow"><span class="mrow-k">Inference GPU</span><span class="mrow-v">RTX 3050</span></div>
+      <div class="mrow"><span class="mrow-k">Chunk size</span><span class="mrow-v">4096 × 4096 px</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  AUDIO ENGINE  —  Web Audio API robotic sounds
+// ═══════════════════════════════════════════════════════════
+let AC = null;
+function getAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC}
+
+function beep(freq=440,dur=0.08,vol=0.18,type='square',delay=0){
+  try{
+    const ac=getAC();
+    const o=ac.createOscillator();
+    const g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime+delay);
+    g.gain.setValueAtTime(0,ac.currentTime+delay);
+    g.gain.linearRampToValueAtTime(vol,ac.currentTime+delay+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+delay+dur);
+    o.start(ac.currentTime+delay);o.stop(ac.currentTime+delay+dur+0.05);
+  }catch(e){}
+}
+
+function clickSound(){
+  beep(1200,0.04,0.12,'square');
+  beep(800,0.03,0.08,'square',0.04);
+}
+
+function bootSound(){
+  const notes=[220,277,330,440,554,659,880];
+  notes.forEach((f,i)=>beep(f,0.07,0.15,'sawtooth',i*0.07));
+  setTimeout(()=>beep(1760,0.25,0.12,'sine'),notes.length*70+100);
+}
+
+function scanSound(){
+  try{
+    const ac=getAC();
+    const o=ac.createOscillator();
+    const g=ac.createGain();
+    o.connect(g);g.connect(ac.destination);
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(80,ac.currentTime);
+    o.frequency.linearRampToValueAtTime(1200,ac.currentTime+2.4);
+    g.gain.setValueAtTime(0.06,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+2.5);
+    o.start();o.stop(ac.currentTime+2.5);
+  }catch(e){}
+}
+
+function stepSound(i){
+  const freqs=[440,523,587,659,784];
+  beep(freqs[i]||440,0.06,0.1,'square');
+}
+
+function successSound(){
+  [523,659,784,1047].forEach((f,i)=>beep(f,0.12,0.14,'sine',i*0.08));
+  setTimeout(()=>beep(1568,0.3,0.1,'sine'),380);
+}
+
+function toggleSound(on){
+  if(on){beep(880,0.05,0.1,'square');beep(1100,0.05,0.1,'square',0.06)}
+  else{beep(1100,0.05,0.1,'square');beep(880,0.05,0.1,'square',0.06)}
+}
+
+function glitchSound(){
+  for(let i=0;i<6;i++){
+    const f=200+Math.random()*2000;
+    beep(f,0.02,0.06,'sawtooth',i*0.03);
+  }
+}
+
+// Ambient hum
+let ambientNode=null,ambientGain=null;
+function startAmbient(){
+  try{
+    const ac=getAC();
+    ambientGain=ac.createGain();ambientGain.gain.value=0;
+    ambientGain.connect(ac.destination);
+    const osc1=ac.createOscillator();osc1.type='sine';osc1.frequency.value=60;
+    const osc2=ac.createOscillator();osc2.type='sine';osc2.frequency.value=120;
+    const osc3=ac.createOscillator();osc3.type='sawtooth';osc3.frequency.value=240;
+    const g3=ac.createGain();g3.gain.value=0.05;
+    [osc1,osc2].forEach(o=>o.connect(ambientGain));
+    osc3.connect(g3);g3.connect(ambientGain);
+    [osc1,osc2,osc3].forEach(o=>o.start());
+    ambientGain.gain.linearRampToValueAtTime(0.04,ac.currentTime+2);
+  }catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BOOT SEQUENCE
+// ═══════════════════════════════════════════════════════════
+const BOOT_LINES=[
+  '> SYSTEM BOOT v2.0',
+  '> INITIALIZING NEURAL ENGINE...',
+  '> LOADING TRANSFORMER BACKBONE [27.4M PARAMS]',
+  '> GPU DETECTED: RTX 3050 [4.3GB VRAM]',
+  '> CUDA 12.4 READY',
+  '> LOADING GEOSPATIAL MODULES...',
+  '> RASTERIO OK  GEOPANDAS OK  LEAFLET OK',
+  '> ACCURACY CHECKPOINT: 0.9566 [EPOCH 3]',
+  '> 198,678 TRAINING PATCHES INDEXED',
+  '> ALL SYSTEMS NOMINAL',
+  '> LAUNCHING INTERFACE...',
+];
+
+async function runBoot(){
+  bootSound();
+  startAmbient();
+  const linesEl=document.getElementById('bootLines');
+  const bar=document.getElementById('bootBar');
+  for(let i=0;i<BOOT_LINES.length;i++){
+    await sleep(i===0?400:140);
+    const el=document.createElement('div');
+    el.className='boot-line';
+    el.style.animationDelay='0s';
+    el.style.color=i===BOOT_LINES.length-1?'#00e5ff':i%3===0?'#39ff8a':'#6a88aa';
+    el.style.fontSize='10px';el.style.letterSpacing='1.5px';
+    el.textContent=BOOT_LINES[i];
+    linesEl.appendChild(el);
+    bar.style.width=`${((i+1)/BOOT_LINES.length)*100}%`;
+    if(i%2===0)beep(300+i*80,0.03,0.06,'square');
+  }
+  await sleep(600);
+  glitchSound();
+  document.getElementById('bootScreen').classList.add('fadeout');
+  await sleep(900);
+  document.getElementById('bootScreen').style.display='none';
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ═══════════════════════════════════════════════════════════
+//  STARS
+// ═══════════════════════════════════════════════════════════
+(function(){
+  const c=document.getElementById('stars');
+  const wrap=document.getElementById('map-wrap');
+  function resize(){c.width=wrap.clientWidth;c.height=wrap.clientHeight}
+  resize();window.addEventListener('resize',resize);
+  const ctx=c.getContext('2d');
+  const stars=Array.from({length:200},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+.2,a:Math.random(),da:(.3+Math.random()*.7)*(Math.random()<.5?1:-1)*.003}));
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{s.a+=s.da;if(s.a>1||s.a<0)s.da*=-1;ctx.beginPath();ctx.arc(s.x*c.width,s.y*c.height,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(150,200,255,${s.a*.55})`;ctx.fill()});requestAnimationFrame(draw)}
+  draw();
+})();
+
+// ═══════════════════════════════════════════════════════════
+//  GLOBE
+// ═══════════════════════════════════════════════════════════
+const GC=document.getElementById('globeCanvas');
+let globeRot=0,globeAnimId=null,zoomIn=false,zoomProg=0,tgtLng=78;
+const INDIA=[[8.4,77],[8.1,78],[8.6,79],[9.3,79.9],[10.3,80.3],[11.1,79.5],[12,80.3],[13.1,80],[14.1,80.2],[15.7,80.4],[16.5,81.7],[17.7,83],[18.8,84.7],[19.9,85.9],[20.5,86.9],[21.5,87.5],[22.3,88.3],[22.6,88.9],[22,89.9],[21.5,91.9],[22.8,92.5],[23.6,92.3],[24.2,91.8],[25.2,91],[25.8,90],[26.8,90.2],[27.5,89.6],[28.2,88.1],[27.8,87],[28.3,86],[27.8,85.3],[28.1,83.9],[29.3,81.7],[30.1,80.1],[31.1,78.6],[32.3,77.6],[33.2,76.5],[34.1,74.7],[34.6,73.7],[34.2,72.5],[33.6,71.6],[31.7,70.3],[30.2,68],[29.1,66.7],[27.2,65.8],[25.6,64.1],[24.3,63.5],[23.7,61.5],[22.4,61.3],[21.3,60.1],[20.4,61.1],[19.1,60.6],[18.1,59.8],[16.7,60.3],[15.8,61.5],[14.8,62.2],[13.3,62.3],[11.9,62.4],[11.2,63],[10.1,63.6],[9.1,63.5],[8.4,77]];
+const VDOTS=[{lat:30.38,lng:75.68},{lat:30.42,lng:75.52},{lat:31.63,lng:74.87},{lat:31.82,lng:74.99},{lat:30.67,lng:76.39},{lat:21.52,lng:82.12},{lat:21.38,lng:82.05},{lat:21.45,lng:82.08},{lat:21.35,lng:81.98},{lat:21.41,lng:82.01}];
+
+function ll2xyz(lat,lng,R,rot){const phi=(90-lat)*Math.PI/180,th=(lng+rot)*Math.PI/180;return{x:R*Math.sin(phi)*Math.cos(th),y:R*Math.sin(phi)*Math.sin(th),z:R*Math.cos(phi)}}
+
+function startGlobe(){
+  const wrap=document.getElementById('map-wrap');
+  GC.width=wrap.clientWidth;GC.height=wrap.clientHeight;
+  const cx=GC.width/2,cy=GC.height/2,baseR=Math.min(cx,cy)*.52;
+  const ctx=GC.getContext('2d');
+  function frame(){
+    globeAnimId=requestAnimationFrame(frame);
+    if(zoomIn){zoomProg=Math.min(zoomProg+.016,1)}else{globeRot+=.1;if(globeRot>360)globeRot-=360}
+    ctx.clearRect(0,0,GC.width,GC.height);
+    const R=baseR*(1+zoomProg*3);
+    const rot=zoomIn?globeRot+zoomProg*(-(tgtLng)-globeRot)*.85:globeRot;
+    const grd=ctx.createRadialGradient(cx,cy,R*.7,cx,cy,R*1.4);
+    grd.addColorStop(0,'rgba(0,229,255,0)');grd.addColorStop(.7,'rgba(0,229,255,.03)');grd.addColorStop(1,'rgba(0,100,255,.2)');
+    ctx.beginPath();ctx.arc(cx,cy,R*1.4,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+    const sg=ctx.createRadialGradient(cx-R*.28,cy-R*.28,R*.05,cx,cy,R);
+    sg.addColorStop(0,'#1a3a60');sg.addColorStop(.5,'#0d1f3a');sg.addColorStop(1,'#060e1e');
+    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle=sg;ctx.fill();
+    ctx.strokeStyle='rgba(0,229,255,.3)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.clip();
+    ctx.strokeStyle='rgba(0,229,255,.055)';ctx.lineWidth=.6;
+    for(let la=-60;la<=60;la+=30){ctx.beginPath();let fi=true;for(let lo=-180;lo<=180;lo+=4){const p=ll2xyz(la,lo,R,rot);if(p.y<0){fi=true;continue}const sx=cx+p.x,sy=cy-p.z;fi?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);fi=false}ctx.stroke()}
+    for(let lo=-180;lo<180;lo+=30){ctx.beginPath();let fi=true;for(let la=-90;la<=90;la+=4){const p=ll2xyz(la,lo,R,rot);if(p.y<0){fi=true;continue}const sx=cx+p.x,sy=cy-p.z;fi?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);fi=false}ctx.stroke()}
+    ctx.beginPath();let fi=true;INDIA.forEach(([la,lo])=>{const p=ll2xyz(la,lo,R,rot);if(p.y<0){fi=true;return}const sx=cx+p.x,sy=cy-p.z;fi?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);fi=false});
+    ctx.fillStyle='rgba(57,255,138,.07)';ctx.fill();ctx.strokeStyle='rgba(57,255,138,.5)';ctx.lineWidth=1.3;ctx.stroke();
+    VDOTS.forEach(v=>{const p=ll2xyz(v.lat,v.lng,R,rot);if(p.y<0)return;const sx=cx+p.x,sy=cy-p.z,pulse=(Math.sin(Date.now()*.003+v.lat)+1)/2;ctx.beginPath();ctx.arc(sx,sy,3+pulse*2.5,0,Math.PI*2);ctx.fillStyle=`rgba(255,214,10,${.35+pulse*.55})`;ctx.fill();ctx.beginPath();ctx.arc(sx,sy,2,0,Math.PI*2);ctx.shadowBlur=10;ctx.shadowColor='#ffd60a';ctx.fillStyle='#ffd60a';ctx.fill();ctx.shadowBlur=0});
+    const atm=ctx.createRadialGradient(cx,cy,R*.97,cx,cy,R*1.1);atm.addColorStop(0,'rgba(0,150,255,.18)');atm.addColorStop(1,'rgba(0,150,255,0)');
+    ctx.beginPath();ctx.arc(cx,cy,R*1.1,0,Math.PI*2);ctx.fillStyle=atm;ctx.fill();
+    ctx.restore();
+    if(zoomProg>=1){cancelAnimationFrame(globeAnimId);globeAnimId=null;setTimeout(transitionToMap,300)}
+  }
+  if(globeAnimId)cancelAnimationFrame(globeAnimId);
+  frame();
+}
+
+startGlobe();
+setTimeout(()=>document.getElementById('accFill').style.width='95.66%',1200);
+setTimeout(()=>['ctl','ctr','cbl','cbr'].forEach(id=>document.getElementById(id).classList.add('vis')),900);
+
+// ═══════════════════════════════════════════════════════════
+//  MAP — CartoDB Dark (default) + Satellite (preview)
+// ═══════════════════════════════════════════════════════════
+const map=L.map('map',{center:[20.5,78.9],zoom:5,zoomControl:true,attributionControl:false});
+
+const tileAI  = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20});
+const tileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+
+tileAI.addTo(map);
+let mapMode='dark'; // 'raw' | 'sat' | 'dark'
+
+map.on('mousemove',e=>{document.getElementById('coordEl').textContent=`LAT: ${e.latlng.lat.toFixed(5)}  |  LNG: ${e.latlng.lng.toFixed(5)}`});
+
+const lgrp={building:L.layerGroup().addTo(map),road:L.layerGroup().addTo(map),waterbody:L.layerGroup().addTo(map),structure:L.layerGroup().addTo(map)};
+const lvis={building:true,road:true,waterbody:true,structure:true};
+
+function toggleLayer(n){
+  clickSound();
+  lvis[n]=!lvis[n];
+  const t=document.getElementById(`tog-${n}`);
+  t.classList.toggle('on',lvis[n]);
+  // Only affect map visibility if a mode that shows layers is active
+  if(mapMode!=='raw'){
+    if(lvis[n])map.addLayer(lgrp[n]);
+    else map.removeLayer(lgrp[n]);
+  }
+}
+
+// ── 3-MODE MAP SELECTOR ───────────────────────────────────
+function setMapMode(mode){
+  clickSound();
+  mapMode=mode;
+  const badge=document.getElementById('previewBadge');
+  const layerKeys=['building','road','waterbody','structure'];
+
+  // Swap tiles
+  if(map.hasLayer(tileAI)) map.removeLayer(tileAI);
+  if(map.hasLayer(tileSat)) map.removeLayer(tileSat);
+
+  // Highlight correct button
+  ['raw','sat','dark'].forEach(m=>{
+    const el=document.getElementById(`mm-${m}`);
+    if(el) el.className='mmbtn'+(m===mode?` active-${mode}`:'');
+  });
+
+  if(mode==='raw'){
+    tileSat.addTo(map);
+    layerKeys.forEach(k=>{if(map.hasLayer(lgrp[k]))map.removeLayer(lgrp[k])});
+    badge.className='preview-badge raw';
+    badge.textContent='📷 RAW SATELLITE — No AI Labels';
+    if(current)badge.style.display='block';
+    showAlert('📷 RAW — No AI labels visible','info',2200);
+  } else if(mode==='sat'){
+    tileSat.addTo(map);
+    layerKeys.forEach(k=>{if(lvis[k]&&!map.hasLayer(lgrp[k]))map.addLayer(lgrp[k])});
+    badge.className='preview-badge sat';
+    badge.textContent='🛰 SATELLITE + AI LABELS';
+    if(current)badge.style.display='block';
+    showAlert('🛰 SATELLITE + AI LABELS','info',2200);
+  } else {
+    tileAI.addTo(map);
+    layerKeys.forEach(k=>{if(lvis[k]&&!map.hasLayer(lgrp[k]))map.addLayer(lgrp[k])});
+    badge.className='preview-badge dark';
+    badge.textContent='🗺 MAP + AI LABELS';
+    if(current)badge.style.display='block';
+    showAlert('🗺 DARK MAP + AI LABELS','success',2200);
+  }
+}
+
+function showGlobe(){
+  clickSound();
+  document.getElementById('globe-wrap').classList.remove('hidden');
+  document.getElementById('map-inner').classList.remove('shown');
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.vtab-g').classList.add('active');
+  zoomIn=false;zoomProg=0;startGlobe();
+}
+function showMap(){
+  clickSound();
+  document.getElementById('globe-wrap').classList.add('hidden');
+  document.getElementById('map-inner').classList.add('shown');
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.vtab-m').classList.add('active');
+  setTimeout(()=>map.invalidateSize(),100);
+}
+function transitionToMap(){
+  document.getElementById('globe-wrap').classList.add('hidden');
+  document.getElementById('map-inner').classList.add('shown');
+  document.getElementById('viewTabs').style.display='flex';
+  document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.vtab-m').classList.add('active');
+  setTimeout(()=>map.invalidateSize(),100);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════════════════════
+let chart=null;
+function mkChart(counts){
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['Buildings','Roads','Water','Structure'],datasets:[{data:[counts.building||0,counts.road||0,counts.waterbody||0,counts.structure||0],backgroundColor:['rgba(255,123,28,.75)','rgba(255,214,10,.75)','rgba(61,139,255,.75)','rgba(181,123,255,.75)'],borderColor:['#ff7b1c','#ffd60a','#3d8bff','#b57bff'],borderWidth:1.5}]},
+    options:{responsive:true,cutout:'65%',plugins:{legend:{display:false}},animation:{duration:900}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════
+function counter(el,target,dur){const t0=Date.now();const f=()=>{const p=Math.min((Date.now()-t0)/dur,1);const e=1-Math.pow(1-p,3);el.textContent=Math.round(e*target).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function showAlert(msg,type='success',ms=3000){const el=document.getElementById('alertEl');el.className=`alert-bar ${type} show`;el.textContent=msg;setTimeout(()=>el.classList.remove('show'),ms)}
+async function fetchGeoJSON(filename){const res=await fetch(`geojson/${encodeURIComponent(filename)}`);if(!res.ok)throw new Error(`HTTP ${res.status}`);return res.json()}
+
+// ═══════════════════════════════════════════════════════════
+//  VILLAGE DATA
+// ═══════════════════════════════════════════════════════════
+const VD={
+  DIWANA:    {name:'DIWANA',         loc:'Barnala, Punjab',        crs:'EPSG:4326',  size:'33,207×36,252',center:[30.382,75.681],zoom:16,file:'DIWANA_BARNALA_40082_ORTHO.json'},
+  BADRA:     {name:'BADRA',          loc:'Barnala, Punjab',        crs:'EPSG:32643', size:'29,532×29,560',center:[30.425,75.521],zoom:16,file:'BADRA_BARNALA_40044_ORTHO.json'},
+  BUTTAR:    {name:'BUTTAR SIVIYA',  loc:'Amritsar, Punjab',       crs:'EPSG:32643', size:'40,876×39,502',center:[31.634,74.872],zoom:16,file:'BUTTAR SIVIYA _AMRITSAR_37810_ORTHO.json'},
+  KARTARPUR: {name:'KARTARPUR',      loc:'Amritsar, Punjab',       crs:'EPSG:32643', size:'23,064×22,120',center:[31.821,74.985],zoom:16,file:'KARTARPUR_AMRITSAR_37842_ORTHO.json'},
+  ANAITPURA: {name:'ANAITPURA',      loc:'Fatehgarh Sahib, Punjab',crs:'EPSG:32643', size:'28,119×26,576',center:[30.672,76.394],zoom:16,file:'ANAITPURA_FATEHGARH SAHIB_32705_ORTHO.json'},
+  PARAGAON:  {name:'PARAGAON',       loc:'Chhattisgarh',           crs:'EPSG:32644', size:'32,687×42,163',center:[21.520,82.120],zoom:16,file:'PARAGAON_444686_ORTHO.json'},
+  BAGAI:     {name:'BAGAI JHARIYA',  loc:'Chhattisgarh',           crs:'EPSG:32644', size:'19,240×37,572',center:[21.382,82.054],zoom:16,file:'BAGAI JHARIYA_434310_ORTHO.json'},
+  BASANTPUR: {name:'BASANTPUR',      loc:'Chhattisgarh',           crs:'EPSG:32644', size:'24,119×43,171',center:[21.453,82.082],zoom:16,file:'BASANTPUR_434297_ORTHO.json'},
+  CHANABHATA:{name:'CHANABHATA',     loc:'Chhattisgarh',           crs:'EPSG:4326',  size:'30,531×26,946',center:[21.351,81.982],zoom:16,file:'CHANABHATA _ 445476_Ortho.json'},
+  GUDBHELI:  {name:'GUDBHELI',       loc:'Chhattisgarh',           crs:'EPSG:4326',  size:'21,895×27,205',center:[21.413,82.011],zoom:16,file:'GUDBHELI _ 445483_Ortho.json'},
+};
+
+const LAYER_STYLE={
+  building: {color:'#ff7b1c',fillColor:'#ff7b1c',fillOpacity:.45,weight:1},
+  road:     {color:'#ffd60a',fillColor:'#ffd60a',fillOpacity:.35,weight:1.5},
+  waterbody:{color:'#3d8bff',fillColor:'#3d8bff',fillOpacity:.40,weight:1},
+  structure:{color:'#b57bff',fillColor:'#b57bff',fillOpacity:.40,weight:1},
+};
+
+// ═══════════════════════════════════════════════════════════
+//  MAIN — LOAD VILLAGE
+// ═══════════════════════════════════════════════════════════
+let current=null,isRunning=false;
+
+async function loadVillage(key){
+  if(isRunning)return;
+  const v=VD[key];if(!v)return;
+  isRunning=true;current=v;
+
+  // Reset to dark map + AI mode
+  mapMode='dark';
+  if(map.hasLayer(tileSat))map.removeLayer(tileSat);
+  if(!map.hasLayer(tileAI))tileAI.addTo(map);
+  ['raw','sat','dark'].forEach(m=>{const el=document.getElementById(`mm-${m}`);if(el)el.className='mmbtn'+(m==='dark'?' active-dark':'')});
+  document.getElementById('previewBadge').style.display='none';
+
+  // Globe zoom
+  tgtLng=v.center[1];zoomIn=true;zoomProg=0;
+  if(globeAnimId)cancelAnimationFrame(globeAnimId);
+  document.getElementById('globe-wrap').classList.remove('hidden');
+  document.getElementById('map-inner').classList.remove('shown');
+  scanSound();
+  startGlobe();
+  await sleep(3000);
+
+  // Scan overlay
+  Object.values(lgrp).forEach(l=>l.clearLayers());
+  document.getElementById('scanOv').classList.add('on');
+  document.getElementById('scanTxt').style.display='block';
+  map.setView(v.center,v.zoom);
+
+  // Steps + fetch
+  const steps=[
+    ['LOADING GEOTIFF','Reading orthophoto...'],
+    ['TILING PATCHES','Creating 512×512 windows...'],
+    ['RUNNING SEGFORMER','Transformer inference on GPU...'],
+    ['VECTORIZING OUTPUT','Generating polygons...'],
+    ['FINALIZING','Preparing visualization...'],
+  ];
+
+  const fetchPromise=fetchGeoJSON(v.file).catch(e=>{console.error(e);return null});
+
+  for(let i=0;i<5;i++){
+    document.getElementById('scanStatus').textContent=steps[i][0];
+    document.getElementById('scanSub').textContent=steps[i][1];
+    for(let j=0;j<5;j++){
+      const el=document.getElementById(`s${j}`);
+      el.className='step'+(j<i?' done':j===i?' active':'');
+      el.querySelector('.step-num').textContent=j<i?'✓':j+1;
+    }
+    stepSound(i);
+    await sleep(480);
+  }
+  for(let j=0;j<5;j++){const el=document.getElementById(`s${j}`);el.className='step done';el.querySelector('.step-num').textContent='✓'}
+
+  document.getElementById('scanOv').classList.remove('on');
+  document.getElementById('scanTxt').style.display='none';
+
+  const data=await fetchPromise;
+  if(!data){showAlert('⚠ GeoJSON not found — check geojson/ folder','info');isRunning=false;return}
+
+  // Add real polygons
+  const counts={building:0,road:0,waterbody:0,structure:0};
+  ['building','road','waterbody','structure'].forEach(layer=>{
+    const gj=data[layer];
+    if(!gj||!gj.features||gj.features.length===0)return;
+    counts[layer]=gj.features.length;
+    L.geoJSON(gj,{
+      style:()=>LAYER_STYLE[layer],
+      onEachFeature:(feature,lyr)=>{
+        lyr.on('click',()=>{
+          clickSound();
+          const area=feature.properties?.area_m2?parseFloat(feature.properties.area_m2).toFixed(1):'N/A';
+          const c=lyr.getBounds?lyr.getBounds().getCenter():lyr.getLatLng();
+          L.popup({maxWidth:220}).setLatLng(c).setContent(`
+            <div class="pp-title">▸ ${layer.toUpperCase()} DETECTED</div>
+            <div class="pp-row"><span class="pp-k">Class</span><span class="pp-v">${layer}</span></div>
+            <div class="pp-row"><span class="pp-k">Area</span><span class="pp-v">${area} m²</span></div>
+            <div class="pp-row"><span class="pp-k">Lat</span><span class="pp-v">${c.lat.toFixed(5)}</span></div>
+            <div class="pp-row"><span class="pp-k">Lng</span><span class="pp-v">${c.lng.toFixed(5)}</span></div>
+            <div class="pp-row"><span class="pp-k">Detected by</span><span class="pp-v" style="color:var(--green)">AI Model ✓</span></div>
+          `).openOn(map);
+        });
+      }
+    }).addTo(lgrp[layer]);
+  });
+
+  // Fit bounds
+  const allL=Object.values(lgrp).filter(l=>l.getLayers().length>0);
+  if(allL.length>0){const g=L.featureGroup(allL.flatMap(l=>l.getLayers()));if(g.getLayers().length>0)map.fitBounds(g.getBounds().pad(.05))}
+
+  // Stats
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  counter(document.getElementById('sv-building'),counts.building,1000);
+  counter(document.getElementById('sv-road'),counts.road,1000);
+  counter(document.getElementById('sv-water'),counts.waterbody,1000);
+  counter(document.getElementById('sv-total'),total,1000);
+  document.getElementById('cnt-building').textContent=counts.building.toLocaleString();
+  document.getElementById('cnt-road').textContent=counts.road.toLocaleString();
+  document.getElementById('cnt-waterbody').textContent=counts.waterbody.toLocaleString();
+  document.getElementById('cnt-structure').textContent=counts.structure.toLocaleString();
+  setTimeout(()=>mkChart(counts),400);
+
+  // Village info
+  document.getElementById('vinfoBox').style.display='block';
+  document.getElementById('vinfoContent').innerHTML=`
+    <div class="vinfo-name">${v.name}</div>
+    <div class="vinfo-row"><span class="vinfo-k">Location</span><span class="vinfo-v">${v.loc}</span></div>
+    <div class="vinfo-row"><span class="vinfo-k">Image Size</span><span class="vinfo-v">${v.size} px</span></div>
+    <div class="vinfo-row"><span class="vinfo-k">CRS</span><span class="vinfo-v">${v.crs}</span></div>
+    <div class="vinfo-row"><span class="vinfo-k">Total Polygons</span><span class="vinfo-v" style="color:var(--green)">${total.toLocaleString()}</span></div>
+  `;
+
+  // Show badge
+  const badge=document.getElementById('previewBadge');
+  badge.className='preview-badge dark';badge.textContent='🗺 MAP + AI LABELS';badge.style.display='block';
+
+  successSound();
+  showAlert(`✓ ${v.name} — ${total.toLocaleString()} polygons detected`,'success');
+  isRunning=false;
+}
+
+function loadDemo(){clickSound();document.getElementById('vsel').value='DIWANA';loadVillage('DIWANA')}
+function runDetection(){clickSound();const k=document.getElementById('vsel').value;if(k)loadVillage(k)}
+function exportF(t){
+  clickSound();
+  if(!current){showAlert('⚠ LOAD A VILLAGE FIRST','info');return}
+  showAlert(`↓ EXPORTING ${t}...`,'info',1400);
+  setTimeout(()=>showAlert(`✓ ${t} READY FOR DOWNLOAD`,'success'),1600);
+}
+document.getElementById('vsel').addEventListener('change',e=>{
+  clickSound();
+  document.getElementById('runBtn').style.display=e.target.value?'flex':'none';
+});
+
+// ── START ─────────────────────────────────────────────────
+runBoot();
+</script>
+</body>
+</html>

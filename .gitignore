@@ -1,0 +1,107 @@
+# ============================================
+# PROJECT DIVYA_DRISTI .gitignore
+# ============================================
+
+# ===== FORCE IGNORE (TOP PRIORITY) =====
+augmented/
+augmented/**
+patches/
+patches/**
+checkpoints/
+checkpoints/**
+shp-file/
+shp-file/**
+reprojected_shp/
+reprojected_shp/**
+
+
+
+
+# Large Data Files
+patches/
+*.tif
+*.TIF
+!outputs/geojson/*.json  # Exception: allow small GeoJSON
+outputs/cog/
+outputs/gpkg/
+outputs/predictions/
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+
+# PyTorch
+*.pth
+*.pt
+checkpoints/
+*.ckpt
+
+# Critical large folders (ADD THIS)
+augmented/
+patches/
+checkpoints/
+
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints
+
+
+
+# Logs
+*.log
+logs/
+*.out
+
+# System Files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.sublime-*
+
+# Temporary Files
+tmp/
+temp/
+*.tmp
+
+# Large output files (>10MB)
+outputs/geojson/*_LARGE.json
+outputs/geojson/BUTTAR*.json
+outputs/geojson/BADRA*.json
+outputs/geojson/DIWANA*.json
+outputs/geojson/PARAGAON*.json
+
+# Keep small GeoJSON files only
+# (villages with < 500 polygons, typically < 5MB)
+
+# Environment
+.env
+*.env
+
+# Windows
+desktop.ini
+$RECYCLE.BIN/
+
+# Model weights (too large for GitHub)
+*.pth
+*.h5
+*.pkl

@@ -1,0 +1,114 @@
+{
+  "total_pixels_scanned": 0,
+  "per_class": {
+    "0": {
+      "name": "background",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "1": {
+      "name": "building",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "2": {
+      "name": "road",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "3": {
+      "name": "waterbody",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "4": {
+      "name": "bridge",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "5": {
+      "name": "tree",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "6": {
+      "name": "vehicle",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "7": {
+      "name": "drain",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "8": {
+      "name": "open_land",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "9": {
+      "name": "structure",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    },
+    "10": {
+      "name": "boundary",
+      "pixel_count": 0,
+      "frequency_pct": 0
+    }
+  },
+  "class_weights": {
+    "median_frequency": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "inverse_frequency": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "log_inverse": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sqrt_inverse": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}
